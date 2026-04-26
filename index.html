@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrum Board — Tienda Virtual de Tecnología</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg0:#07090e;--bg1:#0d1117;--bg2:#131922;--bg3:#1a2235;--bg4:#202c42;
+  --accent:#2563eb;--accent2:#3b82f6;--accent3:#60a5fa;--accent4:#93c5fd;
+  --accent-glow:rgba(37,99,235,.18);
+  --border:#1c3358;--border2:#2a4a7f;
+  --text:#dde6f5;--text2:#8fa3bf;--text3:#516480;
+  --success:#10b981;--warning:#f59e0b;--danger:#ef4444;
+  --r:10px;--rlg:14px;
+  --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:var(--border) var(--bg1)}
+*::-webkit-scrollbar{width:5px;height:5px}
+*::-webkit-scrollbar-track{background:var(--bg1)}
+*::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+html,body{height:100%;background:var(--bg0);color:var(--text);font-family:var(--font);font-size:14px}
+ 
+/* HEADER */
+header{background:var(--bg1);border-bottom:1px solid var(--border);padding:0 22px;height:54px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:200;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:17px;height:17px;fill:#fff}
+.logo-title{font-size:15px;font-weight:700;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--text3)}
+.hright{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sprint-badge{background:var(--accent-glow);border:1px solid var(--accent);color:var(--accent3);
+  font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;white-space:nowrap}
+.btn{background:var(--accent);color:#fff;border:none;padding:7px 16px;border-radius:var(--r);
+  font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;
+  transition:background .15s,transform .1s;white-space:nowrap}
+.btn:hover{background:var(--accent2)}
+.btn:active{transform:scale(.97)}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text2)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-sm{padding:5px 12px;font-size:11px}
+ 
+/* LAYOUT */
+.app{display:flex;height:calc(100vh - 54px)}
+.sidebar{width:230px;flex-shrink:0;background:var(--bg1);border-right:1px solid var(--border);
+  overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+.stitle{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:8px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r);
+  font-size:12px;color:var(--text2);cursor:pointer;transition:background .12s,color .12s}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--accent-glow);color:var(--accent3);font-weight:600}
+.nav-item svg{width:14px;height:14px;flex-shrink:0}
+.nav-badge{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:10px;background:var(--bg3);color:var(--text3)}
+.ssep{height:1px;background:var(--border);margin:8px 4px}
+.sprint-item{padding:8px 10px;border-radius:var(--r);cursor:pointer;border:1px solid transparent;transition:all .15s;margin-bottom:3px}
+.sprint-item:hover{background:var(--bg3)}
+.sprint-item.active{background:var(--accent-glow);border-color:var(--accent)}
+.sname{font-size:12px;font-weight:600;color:var(--text)}
+.sdates{font-size:10px;color:var(--text3);margin-top:1px}
+.smini{height:3px;background:var(--bg4);border-radius:2px;margin-top:6px;overflow:hidden}
+.smini-fill{height:100%;border-radius:2px;transition:width .4s}
+ 
+main{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+ 
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.scard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);padding:13px 15px;
+  display:flex;align-items:center;gap:12px;transition:border-color .2s}
+.scard:hover{border-color:var(--border2)}
+.sicon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sicon svg{width:17px;height:17px}
+.sval{font-size:22px;font-weight:700;line-height:1}
+.slbl{font-size:11px;color:var(--text3);margin-top:2px}
+ 
+/* PROGRESS */
+.pcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);
+  padding:13px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pcard label{font-size:12px;color:var(--text2);white-space:nowrap}
+.pb-track{flex:1;min-width:100px;height:10px;background:var(--bg4);border-radius:5px;overflow:hidden}
+.pb-fill{height:100%;border-radius:5px;transition:width .5s;background:linear-gradient(90deg,var(--accent),var(--accent3))}
+.pct-lbl{font-size:20px;font-weight:700;color:var(--accent3);min-width:50px;text-align:right}
+ 
+/* TOOLBAR */
+.toolbar{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);
+  padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar select,.toolbar input[type=text]{
+  background:var(--bg3);border:1px solid var(--border);color:var(--text);
+  padding:6px 10px;border-radius:var(--r);font-size:12px;transition:border-color .15s}
+.toolbar select:focus,.toolbar input[type=text]:focus{outline:none;border-color:var(--accent)}
+.tsep{width:1px;height:22px;background:var(--border);flex-shrink:0}
+.flbl{font-size:11px;color:var(--text3)}
+ 
+/* BOARD */
+.board-wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start}
+.col{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);overflow:hidden}
+.col-hdr{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.col-twrap{display:flex;align-items:center;gap:8px}
+.col-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.col-ttl{font-size:13px;font-weight:700}
+.col-cnt{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700}
+.drop-zone{min-height:80px;padding:8px;border:2px dashed transparent;border-radius:var(--r);
+  margin:6px;transition:border-color .2s,background .2s}
+.drop-zone.drag-over{border-color:var(--accent2);background:rgba(37,99,235,.07)}
+ 
+/* CARD */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px;margin-bottom:8px;cursor:grab;position:relative;
+  transition:border-color .15s,transform .12s,box-shadow .15s}
+.card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.card:active{cursor:grabbing;opacity:.6}
+.card.dragging{opacity:.25;transform:rotate(1.5deg)}
+.caccent{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r) 0 0 var(--r)}
+.ctop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px}
+.ctitle{font-size:12px;font-weight:700;color:var(--text);line-height:1.4;flex:1}
+.ccode{font-size:10px;padding:2px 7px;border-radius:6px;background:var(--bg4);color:var(--accent4);
+  font-weight:700;white-space:nowrap;flex-shrink:0;border:1px solid var(--border)}
+.cphase{font-size:10px;color:var(--text3);margin-bottom:8px}
+.cprow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cptrack{flex:1;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.cpfill{height:100%;border-radius:3px;transition:width .4s}
+.cpct{font-size:10px;font-weight:700;min-width:30px;text-align:right}
+.cbot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pri-badge{font-size:10px;padding:2px 8px;border-radius:6px;font-weight:700;border:1px solid}
+.av-btn{width:24px;height:24px;border-radius:50%;font-size:9px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;border:1.5px solid;cursor:pointer;
+  transition:transform .15s;flex-shrink:0}
+.av-btn:hover{transform:scale(1.15)}
+.cactions{display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.card:hover .cactions{opacity:1}
+.cact{width:22px;height:22px;border-radius:6px;border:1px solid var(--border);background:var(--bg4);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .1s;color:var(--text2);font-size:11px}
+.cact:hover{background:var(--bg2);border-color:var(--border2)}
+.cact.del:hover{background:#7f1d1d;border-color:var(--danger);color:#fca5a5}
+.owner-picker{position:absolute;bottom:38px;left:8px;z-index:300;
+  background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rlg);padding:6px;
+  box-shadow:0 8px 36px rgba(0,0,0,.7);display:none;min-width:172px}
+.owner-picker.open{display:block}
+.pk-ttl{font-size:10px;color:var(--text3);padding:4px 8px 6px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.oo{font-size:12px;padding:7px 10px;border-radius:8px;cursor:pointer;
+  display:flex;align-items:center;gap:8px;color:var(--text);transition:background .1s}
+.oo:hover{background:var(--bg4)}
+.odot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+ 
+/* SUMMARY */
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);
+  padding:14px 16px;border-top:3px solid}
+.sch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.scn{font-size:13px;font-weight:700}
+.scs{font-size:10px;padding:3px 8px;border-radius:10px;font-weight:700}
+.scstat{font-size:11px;color:var(--text3);margin-bottom:8px}
+.scbar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.scfill{height:100%;border-radius:3px;transition:width .5s}
+.scpct{font-size:22px;font-weight:700;margin-top:8px}
+ 
+/* BURNDOWN */
+.bd-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);padding:16px 18px}
+.bd-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.bd-ttl{font-size:14px;font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)}
+.ll{width:22px;height:2px;border-radius:1px}
+ 
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);
+  display:flex;align-items:center;justify-content:center;z-index:500;padding:16px}
+.overlay.hidden{display:none}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rlg);
+  width:100%;max-width:520px;max-height:92vh;overflow-y:auto}
+.mhdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;background:var(--bg2);z-index:1}
+.mttl{font-size:15px;font-weight:700}
+.mclose{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);
+  color:var(--text2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.mclose:hover{background:var(--bg4);color:var(--text)}
+.mbody{padding:20px;display:flex;flex-direction:column;gap:13px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.flabel{font-size:12px;font-weight:700;color:var(--text2)}
+.fi,.fs,.ft{background:var(--bg3);border:1px solid var(--border);color:var(--text);
+  padding:9px 12px;border-radius:var(--r);font-size:13px;font-family:var(--font);transition:border-color .15s;width:100%}
+.fi:focus,.fs:focus,.ft:focus{outline:none;border-color:var(--accent)}
+.ft{resize:vertical;min-height:65px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mftr{padding:13px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;
+  position:sticky;bottom:0;background:var(--bg2)}
+.pslider{flex:1;accent-color:var(--accent);cursor:pointer}
+.pval{font-size:13px;font-weight:700;color:var(--accent3);min-width:38px}
+ 
+/* TOAST */
+.toast-wrap{position:fixed;bottom:22px;right:22px;z-index:999;display:flex;flex-direction:column;gap:7px}
+.toast{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);
+  padding:10px 16px;font-size:12px;color:var(--text);display:flex;align-items:center;gap:8px;
+  animation:slideIn .25s ease;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+.tdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+@keyframes slideIn{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeOut{to{opacity:0;transform:translateX(40px)}}
+ 
+.sec-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sec-ttl{font-size:13px;font-weight:700;color:var(--text2)}
+ 
+@media(max-width:1200px){.stats-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1000px){.board-wrap{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.app{flex-direction:column}.sidebar{width:100%;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px;border-right:none;border-bottom:1px solid var(--border)}.sum-grid{grid-template-columns:1fr}.board-wrap{grid-template-columns:1fr}}
+@media(max-width:600px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+ 
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M3 3h18v4H3zm0 6h12v4H3zm0 6h18v4H3z"/></svg>
+    </div>
+    <div>
+      <div class="logo-title">Scrum Board</div>
+      <div class="logo-sub">Tienda Virtual de Tecnología</div>
+    </div>
+  </div>
+  <div class="hright">
+    <span class="sprint-badge" id="hdr-sprint">Sprint 1 — activo</span>
+    <button class="btn btn-ghost btn-sm" onclick="openSprintModal()">+ Sprint</button>
+    <button class="btn btn-sm" onclick="openAddModal()">+ Nueva tarea</button>
+  </div>
+</header>
+ 
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="stitle">Vistas</div>
+    <div class="nav-item active" id="nav-board" onclick="setView('board',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="10" rx="1"/><rect x="14" y="17" width="7" height="4" rx="1"/></svg>
+      Tablero Kanban
+    </div>
+    <div class="nav-item" id="nav-summary" onclick="setView('summary',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h12"/></svg>
+      Resumen sprints
+    </div>
+    <div class="nav-item" id="nav-burndown" onclick="setView('burndown',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Burndown chart
+    </div>
+    <div class="ssep"></div>
+    <div class="stitle">Sprints</div>
+    <div id="sb-sprints"></div>
+    <div class="ssep"></div>
+    <div class="stitle">Equipo</div>
+    <div id="sb-team"></div>
+  </div>
+ 
+  <main>
+    <div class="stats-row" id="stats-row"></div>
+    <div class="pcard">
+      <label>Progreso global del proyecto</label>
+      <div class="pb-track"><div class="pb-fill" id="gpb" style="width:0%"></div></div>
+      <div class="pct-lbl" id="gpct">0%</div>
+    </div>
+    <div class="toolbar">
+      <span class="flbl">Fase:</span>
+      <select id="f-phase" onchange="renderBoard()">
+        <option value="">Todas</option>
+        <option>Gestión</option><option>Análisis</option><option>Desarrollo</option>
+        <option>Contenido</option><option>Pruebas</option><option>Lanzamiento</option>
+      </select>
+      <span class="flbl">Responsable:</span>
+      <select id="f-owner" onchange="renderBoard()">
+        <option value="">Todos</option>
+        <option value="GP">Gerente proyecto</option><option value="DX">Diseñador UX</option>
+        <option value="FE">Dev Frontend</option><option value="BE">Dev Backend</option>
+        <option value="QA">QA Tester</option><option value="CM">Contenido/Mktg</option>
+      </select>
+      <span class="flbl">Prioridad:</span>
+      <select id="f-priority" onchange="renderBoard()">
+        <option value="">Todas</option><option>Alta</option><option>Media</option><option>Baja</option>
+      </select>
+      <div class="tsep"></div>
+      <input type="text" id="f-search" placeholder="Buscar tarea..." style="min-width:150px" oninput="renderBoard()">
+      <div class="tsep"></div>
+      <span style="font-size:11px;color:var(--text3)" id="tcnt"></span>
+    </div>
+ 
+    <!-- BOARD -->
+    <div id="view-board"><div class="board-wrap" id="board-cols"></div></div>
+ 
+    <!-- SUMMARY -->
+    <div id="view-summary" style="display:none">
+      <div class="sec-row"><span class="sec-ttl">Resumen por sprint</span></div>
+      <div style="height:12px"></div>
+      <div class="sum-grid" id="sum-grid"></div>
+    </div>
+ 
+    <!-- BURNDOWN -->
+    <div id="view-burndown" style="display:none">
+      <div class="bd-card">
+        <div class="bd-hdr">
+          <span class="bd-ttl">Burndown — <span id="bd-lbl">Sprint 1</span></span>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <select id="bd-sel" onchange="renderBurndown()"
+              style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:var(--r);font-size:12px"></select>
+            <div class="legend">
+              <div class="li"><div class="ll" style="background:#3b82f6"></div>Ideal</div>
+              <div class="li"><div class="ll" style="background:#10b981"></div>Real</div>
+            </div>
+          </div>
+        </div>
+        <canvas id="bd-chart" height="230"></canvas>
+      </div>
+    </div>
+  </main>
+</div>
+ 
+<div class="toast-wrap" id="toast-wrap"></div>
+ 
+<!-- MODAL TAREA -->
+<div class="overlay hidden" id="task-modal">
+  <div class="modal">
+    <div class="mhdr">
+      <span class="mttl" id="modal-ttl">Nueva tarea</span>
+      <button class="mclose" onclick="closeTaskModal()">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="fg">
+        <label class="flabel">Título de la tarea *</label>
+        <input class="fi" id="t-title" placeholder="Ej: Módulo de pagos con tarjeta">
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="flabel">Código EDT</label><input class="fi" id="t-code" placeholder="Ej: 3.3"></div>
+        <div class="fg"><label class="flabel">Fase / Módulo</label>
+          <select class="fs" id="t-phase">
+            <option>Gestión</option><option>Análisis</option><option>Desarrollo</option>
+            <option>Contenido</option><option>Pruebas</option><option>Lanzamiento</option>
+          </select>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="flabel">Descripción / Criterios de aceptación</label>
+        <textarea class="ft" id="t-desc" placeholder="Describe qué debe cumplir esta tarea para considerarse completada..."></textarea>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="flabel">Responsable</label>
+          <select class="fs" id="t-owner">
+            <option value="GP">Gerente proyecto</option><option value="DX">Diseñador UX</option>
+            <option value="FE">Dev Frontend</option><option value="BE">Dev Backend</option>
+            <option value="QA">QA Tester</option><option value="CM">Contenido/Mktg</option>
+          </select>
+        </div>
+        <div class="fg"><label class="flabel">Prioridad</label>
+          <select class="fs" id="t-priority"><option>Alta</option><option>Media</option><option>Baja</option></select>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="flabel">Sprint</label><select class="fs" id="t-sprint"></select></div>
+        <div class="fg"><label class="flabel">Columna</label>
+          <select class="fs" id="t-col">
+            <option value="backlog">Backlog</option><option value="todo">Por hacer</option>
+            <option value="doing">En progreso</option><option value="done">Completado</option>
+          </select>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="flabel">% de avance: <span id="t-pdisplay" style="color:var(--accent3);font-weight:800">0%</span></label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" class="pslider" id="t-prog" min="0" max="100" step="5" value="0"
+            oninput="syncPct(this.value)">
+          <span class="pval" id="t-pval">0%</span>
+        </div>
+      </div>
+    </div>
+    <div class="mftr">
+      <button class="btn btn-ghost" onclick="closeTaskModal()">Cancelar</button>
+      <button class="btn" id="save-btn" onclick="saveTask()">Guardar tarea</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- MODAL SPRINT -->
+<div class="overlay hidden" id="sprint-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="mhdr">
+      <span class="mttl">Nuevo sprint</span>
+      <button class="mclose" onclick="closeSprintModal()">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="fg"><label class="flabel">Nombre del sprint</label><input class="fi" id="sp-name" placeholder="Ej: Sprint 4"></div>
+      <div class="fg"><label class="flabel">Rango de fechas</label><input class="fi" id="sp-dates" placeholder="Ej: Sem 7–8"></div>
+    </div>
+    <div class="mftr">
+      <button class="btn btn-ghost" onclick="closeSprintModal()">Cancelar</button>
+      <button class="btn" onclick="saveSprint()">Crear sprint</button>
+    </div>
+  </div>
+</div>
+ 
+<script>
+/* ── DATA ── */
+const OWNERS={
+  GP:{label:'GP',name:'Gerente proyecto',bg:'#0c2040',color:'#93c5fd',border:'#2563eb'},
+  DX:{label:'DX',name:'Diseñador UX',   bg:'#022c22',color:'#6ee7b7',border:'#10b981'},
+  FE:{label:'FE',name:'Dev Frontend',   bg:'#0c1a40',color:'#60a5fa',border:'#3b82f6'},
+  BE:{label:'BE',name:'Dev Backend',    bg:'#230b4e',color:'#c4b5fd',border:'#7c3aed'},
+  QA:{label:'QA',name:'QA Tester',     bg:'#3b0e0e',color:'#fca5a5',border:'#ef4444'},
+  CM:{label:'CM',name:'Contenido/Mktg', bg:'#3b1e02',color:'#fcd34d',border:'#f59e0b'},
+};
+const PRI={
+  Alta: {bg:'rgba(239,68,68,.13)', color:'#fca5a5',border:'rgba(239,68,68,.35)'},
+  Media:{bg:'rgba(245,158,11,.13)',color:'#fcd34d',border:'rgba(245,158,11,.35)'},
+  Baja: {bg:'rgba(16,185,129,.13)',color:'#6ee7b7',border:'rgba(16,185,129,.35)'},
+};
+const PHCOL={
+  Gestión:'#2563eb',Análisis:'#7c3aed',Desarrollo:'#0891b2',
+  Contenido:'#d97706',Pruebas:'#dc2626',Lanzamiento:'#059669',
+};
+const COLS={
+  backlog:{label:'Backlog',   dot:'#475569',cbg:'rgba(71,85,105,.2)', cc:'#94a3b8'},
+  todo:   {label:'Por hacer', dot:'#2563eb',cbg:'rgba(37,99,235,.2)', cc:'#93c5fd'},
+  doing:  {label:'En progreso',dot:'#f59e0b',cbg:'rgba(245,158,11,.2)',cc:'#fcd34d'},
+  done:   {label:'Completado', dot:'#10b981',cbg:'rgba(16,185,129,.2)',cc:'#6ee7b7'},
+};
+const SP_COLORS=['#2563eb','#7c3aed','#0891b2','#059669','#d97706','#dc2626','#0e7490'];
+ 
+let sprints=[
+  {id:1,label:'Sprint 1',dates:'Sem 1–2',color:'#2563eb'},
+  {id:2,label:'Sprint 2',dates:'Sem 3–4',color:'#7c3aed'},
+  {id:3,label:'Sprint 3',dates:'Sem 5–6',color:'#0891b2'},
+];
+let tasks=[
+  {id:'t1', code:'1.1',  title:'Acta de constitución',        phase:'Gestión',    owner:'GP',priority:'Alta', col:'done',   sprint:1,progress:100,desc:'Documento formal de inicio del proyecto'},
+  {id:'t2', code:'1.2',  title:'Cronograma del proyecto',     phase:'Gestión',    owner:'GP',priority:'Alta', col:'done',   sprint:1,progress:100,desc:''},
+  {id:'t3', code:'1.3',  title:'Plan de riesgos',             phase:'Gestión',    owner:'GP',priority:'Media',col:'doing',  sprint:1,progress:60, desc:''},
+  {id:'t4', code:'2.1',  title:'Requisitos funcionales',      phase:'Análisis',   owner:'DX',priority:'Alta', col:'done',   sprint:1,progress:100,desc:''},
+  {id:'t5', code:'2.2',  title:'Wireframes y UX',             phase:'Análisis',   owner:'DX',priority:'Alta', col:'doing',  sprint:1,progress:75, desc:''},
+  {id:'t6', code:'2.3',  title:'Diseño visual / UI',          phase:'Análisis',   owner:'DX',priority:'Media',col:'todo',   sprint:1,progress:10, desc:''},
+  {id:'t7', code:'2.4',  title:'Arquitectura de información', phase:'Análisis',   owner:'DX',priority:'Media',col:'todo',   sprint:1,progress:5,  desc:''},
+  {id:'t8', code:'3.1',  title:'Frontend — página de inicio', phase:'Desarrollo', owner:'FE',priority:'Alta', col:'doing',  sprint:2,progress:50, desc:''},
+  {id:'t9', code:'3.1.2',title:'Frontend — carrito de compra',phase:'Desarrollo', owner:'FE',priority:'Alta', col:'todo',   sprint:2,progress:0,  desc:''},
+  {id:'t10',code:'3.1.3',title:'Frontend — perfil de usuario',phase:'Desarrollo', owner:'FE',priority:'Media',col:'backlog',sprint:2,progress:0,  desc:''},
+  {id:'t11',code:'3.2.1',title:'API de productos',            phase:'Desarrollo', owner:'BE',priority:'Alta', col:'doing',  sprint:2,progress:40, desc:''},
+  {id:'t12',code:'3.2.2',title:'API de usuarios',             phase:'Desarrollo', owner:'BE',priority:'Alta', col:'todo',   sprint:2,progress:0,  desc:''},
+  {id:'t13',code:'3.3',  title:'Pasarela de pago',            phase:'Desarrollo', owner:'BE',priority:'Alta', col:'backlog',sprint:2,progress:0,  desc:''},
+  {id:'t14',code:'3.4',  title:'Gestión de pedidos',          phase:'Desarrollo', owner:'BE',priority:'Alta', col:'backlog',sprint:2,progress:0,  desc:''},
+  {id:'t15',code:'3.5',  title:'Seguridad y autenticación',   phase:'Desarrollo', owner:'BE',priority:'Alta', col:'backlog',sprint:2,progress:0,  desc:''},
+  {id:'t16',code:'4.1',  title:'Catálogo de productos',       phase:'Contenido',  owner:'CM',priority:'Alta', col:'todo',   sprint:2,progress:0,  desc:''},
+  {id:'t17',code:'4.2',  title:'Imágenes y videos',           phase:'Contenido',  owner:'CM',priority:'Media',col:'backlog',sprint:2,progress:0,  desc:''},
+  {id:'t18',code:'4.3',  title:'Precios y stock',             phase:'Contenido',  owner:'CM',priority:'Alta', col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t19',code:'4.4',  title:'SEO y metadata',              phase:'Contenido',  owner:'CM',priority:'Media',col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t20',code:'4.5',  title:'Políticas y legales',         phase:'Contenido',  owner:'GP',priority:'Baja', col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t21',code:'5.1',  title:'Pruebas funcionales',         phase:'Pruebas',    owner:'QA',priority:'Alta', col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t22',code:'5.2',  title:'Pruebas de carga',            phase:'Pruebas',    owner:'QA',priority:'Media',col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t23',code:'5.3',  title:'UAT y aceptación',            phase:'Pruebas',    owner:'QA',priority:'Alta', col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t24',code:'6.1',  title:'Deploy a producción',         phase:'Lanzamiento',owner:'BE',priority:'Alta', col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t25',code:'6.2',  title:'Capacitación usuarios',       phase:'Lanzamiento',owner:'GP',priority:'Media',col:'backlog',sprint:3,progress:0,  desc:''},
+  {id:'t26',code:'6.3',  title:'Cierre y lecciones aprendidas',phase:'Lanzamiento',owner:'GP',priority:'Baja',col:'backlog',sprint:3,progress:0, desc:''},
+];
+ 
+let activeSprint=1,dragging=null,openPicker=null,bdChart=null,editingId=null,nid=100;
+ 
+/* ── UTILS ── */
+function uid(){return 't'+(nid++)}
+function toast(msg,color='#10b981'){
+  const w=document.getElementById('toast-wrap');
+  const el=document.createElement('div');
+  el.className='toast';
+  el.innerHTML=`<div class="tdot" style="background:${color}"></div>${msg}`;
+  w.appendChild(el);
+  setTimeout(()=>{el.style.animation='fadeOut .3s forwards';setTimeout(()=>el.remove(),310)},2400);
+}
+function effPct(t){return Math.max(t.progress||0,{done:100,doing:50,todo:10,backlog:0}[t.col]||0)}
+function spPct(sid){const ts=tasks.filter(x=>x.sprint===sid);return ts.length?Math.round(ts.reduce((s,x)=>s+effPct(x),0)/ts.length):0}
+function globalPct(){return tasks.length?Math.round(tasks.reduce((s,t)=>s+effPct(t),0)/tasks.length):0}
+function syncPct(v){document.getElementById('t-pval').textContent=v+'%';document.getElementById('t-pdisplay').textContent=v+'%'}
+ 
+/* ── VIEWS ── */
+function setView(v,el){
+  ['board','summary','burndown'].forEach(id=>document.getElementById('view-'+id).style.display=id===v?'block':'none');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  if(v==='summary')renderSummary();
+  if(v==='burndown')renderBurndown();
+}
+ 
+/* ── SIDEBAR ── */
+function renderSidebar(){
+  document.getElementById('sb-sprints').innerHTML=sprints.map(s=>{
+    const p=spPct(s.id);
+    return `<div class="sprint-item${s.id===activeSprint?' active':''}" onclick="setSprint(${s.id})">
+      <div class="sname">${s.label}</div>
+      <div class="sdates">${s.dates} · ${p}%</div>
+      <div class="smini"><div class="smini-fill" style="width:${p}%;background:${s.color}"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('sb-team').innerHTML=Object.entries(OWNERS).map(([k,o])=>{
+    const n=tasks.filter(t=>t.owner===k).length;
+    return `<div class="nav-item">
+      <div style="width:22px;height:22px;border-radius:50%;background:${o.bg};border:1.5px solid ${o.border};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:${o.color};flex-shrink:0">${o.label}</div>
+      <span style="flex:1;font-size:12px">${o.name}</span>
+      <span class="nav-badge">${n}</span>
+    </div>`;
+  }).join('');
+}
+ 
+/* ── STATS ── */
+function renderStats(){
+  const vis=filtered();
+  const done=vis.filter(t=>t.col==='done').length;
+  const doing=vis.filter(t=>t.col==='doing').length;
+  const pend=vis.filter(t=>t.col!=='done').length;
+  const gp=globalPct();
+  document.getElementById('stats-row').innerHTML=`
+    <div class="scard">
+      <div class="sicon" style="background:rgba(37,99,235,.15)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 15h6"/></svg>
+      </div><div><div class="sval">${tasks.length}</div><div class="slbl">Total tareas</div></div>
+    </div>
+    <div class="scard">
+      <div class="sicon" style="background:rgba(16,185,129,.15)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+      </div><div><div class="sval" style="color:#10b981">${done}</div><div class="slbl">Completadas</div></div>
+    </div>
+    <div class="scard">
+      <div class="sicon" style="background:rgba(245,158,11,.15)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      </div><div><div class="sval" style="color:#f59e0b">${doing}</div><div class="slbl">En progreso</div></div>
+    </div>
+    <div class="scard">
+      <div class="sicon" style="background:rgba(100,116,139,.12)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      </div><div><div class="sval" style="color:#94a3b8">${pend}</div><div class="slbl">Pendientes</div></div>
+    </div>
+    <div class="scard">
+      <div class="sicon" style="background:rgba(37,99,235,.15)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      </div><div><div class="sval" style="color:#60a5fa">${gp}%</div><div class="slbl">Ejecución global</div></div>
+    </div>`;
+  document.getElementById('gpb').style.width=gp+'%';
+  document.getElementById('gpct').textContent=gp+'%';
+}
+ 
+/* ── FILTER ── */
+function filtered(){
+  const ph=document.getElementById('f-phase').value;
+  const ow=document.getElementById('f-owner').value;
+  const pr=document.getElementById('f-priority').value;
+  const q=(document.getElementById('f-search').value||'').toLowerCase();
+  return tasks.filter(t=>
+    t.sprint===activeSprint&&
+    (!ph||t.phase===ph)&&(!ow||t.owner===ow)&&(!pr||t.priority===pr)&&
+    (!q||t.title.toLowerCase().includes(q)||t.code.toLowerCase().includes(q))
+  );
+}
+ 
+/* ── BOARD ── */
+function renderBoard(){
+  renderStats();renderSidebar();
+  const vis=filtered();
+  document.getElementById('tcnt').textContent=`${vis.length} tarea${vis.length!==1?'s':''}`;
+  const bc=document.getElementById('board-cols');bc.innerHTML='';
+  ['backlog','todo','doing','done'].forEach(col=>{
+    const m=COLS[col];
+    const ct=vis.filter(t=>t.col===col);
+    const d=document.createElement('div');
+    d.className='col';
+    d.innerHTML=`<div class="col-hdr">
+      <div class="col-twrap"><div class="col-dot" style="background:${m.dot}"></div><span class="col-ttl">${m.label}</span></div>
+      <span class="col-cnt" style="background:${m.cbg};color:${m.cc}">${ct.length}</span>
+    </div>
+    <div class="drop-zone" id="dz-${col}" ondragover="dzO(event)" ondragleave="dzL(event)" ondrop="dzD(event,'${col}')"></div>`;
+    bc.appendChild(d);
+    const dz=d.querySelector('.drop-zone');
+    ct.forEach(t=>dz.appendChild(mkCard(t)));
+  });
+}
+ 
+function mkCard(t){
+  const o=OWNERS[t.owner],pr=PRI[t.priority],pct=effPct(t);
+  const ph=PHCOL[t.phase]||'#2563eb';
+  const pc=pct>=100?'#10b981':pct>=50?'#3b82f6':'#f59e0b';
+  const el=document.createElement('div');
+  el.className='card';el.draggable=true;el.dataset.id=t.id;
+  el.innerHTML=`
+    <div class="caccent" style="background:${ph}"></div>
+    <div class="ctop">
+      <span class="ctitle">${t.title}</span>
+      <div style="display:flex;gap:4px;align-items:center">
+        <span class="ccode">${t.code}</span>
+        <div class="cactions">
+          <div class="cact" onclick="editTask('${t.id}')" title="Editar">✎</div>
+          <div class="cact del" onclick="delTask('${t.id}')" title="Eliminar">✕</div>
+        </div>
+      </div>
+    </div>
+    <div class="cphase">${t.phase} · Sprint ${t.sprint}${t.desc?' · '+t.desc.substring(0,28)+(t.desc.length>28?'…':''):''}</div>
+    <div class="cprow">
+      <div class="cptrack"><div class="cpfill" style="width:${pct}%;background:${pc}"></div></div>
+      <span class="cpct" style="color:${pc}">${pct}%</span>
+    </div>
+    <div class="cbot">
+      <div style="position:relative">
+        <div class="av-btn" style="background:${o.bg};color:${o.color};border-color:${o.border}"
+          onclick="togglePicker('${t.id}',event)" title="${o.name}">${o.label}</div>
+        <div class="owner-picker" id="picker-${t.id}">
+          <div class="pk-ttl">Asignar a</div>
+          ${Object.entries(OWNERS).map(([k,v])=>`<div class="oo" onclick="chOwner('${t.id}','${k}',event)">
+            <div class="odot" style="background:${v.bg};border:1.5px solid ${v.border}"></div>${v.name}
+          </div>`).join('')}
+        </div>
+      </div>
+      <span class="pri-badge" style="background:${pr.bg};color:${pr.color};border-color:${pr.border}">${t.priority}</span>
+    </div>`;
+  el.addEventListener('dragstart',e=>{dragging=t.id;setTimeout(()=>el.classList.add('dragging'),0);e.dataTransfer.effectAllowed='move';});
+  el.addEventListener('dragend',()=>{el.classList.remove('dragging');dragging=null;});
+  return el;
+}
+ 
+function dzO(e){e.preventDefault();e.currentTarget.classList.add('drag-over')}
+function dzL(e){e.currentTarget.classList.remove('drag-over')}
+function dzD(e,col){
+  e.preventDefault();e.currentTarget.classList.remove('drag-over');
+  if(!dragging)return;
+  const t=tasks.find(x=>x.id===dragging);if(!t)return;
+  t.col=col;
+  if(col==='done')t.progress=100;
+  else if(col==='doing'&&t.progress<10)t.progress=10;
+  else if(col==='backlog')t.progress=Math.min(t.progress,0);
+  renderBoard();
+  toast(`"${t.title.substring(0,28)}" → ${COLS[col].label}`,COLS[col].dot);
+}
+ 
+/* ── OWNER ── */
+function togglePicker(id,e){
+  e.stopPropagation();
+  const p=document.getElementById('picker-'+id);
+  if(openPicker&&openPicker!==p)openPicker.classList.remove('open');
+  p.classList.toggle('open');
+  openPicker=p.classList.contains('open')?p:null;
+}
+function chOwner(id,key,e){
+  e.stopPropagation();
+  const t=tasks.find(x=>x.id===id);if(t)t.owner=key;
+  if(openPicker){openPicker.classList.remove('open');openPicker=null;}
+  renderBoard();toast(`Asignado a ${OWNERS[key].name}`,'#60a5fa');
+}
+document.addEventListener('click',()=>{if(openPicker){openPicker.classList.remove('open');openPicker=null;}});
+ 
+/* ── SPRINT ── */
+function setSprint(id){
+  activeSprint=id;
+  const s=sprints.find(x=>x.id===id);
+  document.getElementById('hdr-sprint').textContent=`${s.label} — activo`;
+  renderBoard();
+}
+function openSprintModal(){document.getElementById('sprint-modal').classList.remove('hidden')}
+function closeSprintModal(){document.getElementById('sprint-modal').classList.add('hidden')}
+function saveSprint(){
+  const name=document.getElementById('sp-name').value.trim();
+  if(!name){alert('Ingresa el nombre del sprint');return;}
+  const id=sprints.length?Math.max(...sprints.map(s=>s.id))+1:1;
+  sprints.push({id,label:name,dates:document.getElementById('sp-dates').value.trim()||'—',color:SP_COLORS[id%SP_COLORS.length]});
+  document.getElementById('sp-name').value='';document.getElementById('sp-dates').value='';
+  closeSprintModal();renderBoard();toast(`Sprint "${name}" creado`,'#7c3aed');
+}
+ 
+/* ── TASK MODAL ── */
+function fillSprintSel(val){
+  const s=document.getElementById('t-sprint');
+  s.innerHTML=sprints.map(x=>`<option value="${x.id}"${x.id==val?' selected':''}>${x.label}</option>`).join('');
+}
+function openAddModal(){
+  editingId=null;
+  document.getElementById('modal-ttl').textContent='Nueva tarea';
+  document.getElementById('save-btn').textContent='Guardar tarea';
+  ['t-title','t-code','t-desc'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('t-phase').value='Gestión';
+  document.getElementById('t-owner').value='GP';
+  document.getElementById('t-priority').value='Media';
+  document.getElementById('t-col').value='backlog';
+  document.getElementById('t-prog').value=0;syncPct(0);
+  fillSprintSel(activeSprint);
+  document.getElementById('task-modal').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('t-title').focus(),80);
+}
+function editTask(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  editingId=id;
+  document.getElementById('modal-ttl').textContent='Editar tarea';
+  document.getElementById('save-btn').textContent='Actualizar';
+  document.getElementById('t-title').value=t.title;
+  document.getElementById('t-code').value=t.code;
+  document.getElementById('t-desc').value=t.desc||'';
+  document.getElementById('t-phase').value=t.phase;
+  document.getElementById('t-owner').value=t.owner;
+  document.getElementById('t-priority').value=t.priority;
+  document.getElementById('t-col').value=t.col;
+  document.getElementById('t-prog').value=t.progress;syncPct(t.progress);
+  fillSprintSel(t.sprint);
+  document.getElementById('task-modal').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('t-title').focus(),80);
+}
+function closeTaskModal(){document.getElementById('task-modal').classList.add('hidden')}
+function saveTask(){
+  const title=document.getElementById('t-title').value.trim();
+  if(!title){alert('El título es obligatorio');return;}
+  const d={
+    title,code:document.getElementById('t-code').value.trim()||'—',
+    desc:document.getElementById('t-desc').value.trim(),
+    phase:document.getElementById('t-phase').value,
+    owner:document.getElementById('t-owner').value,
+    priority:document.getElementById('t-priority').value,
+    col:document.getElementById('t-col').value,
+    sprint:parseInt(document.getElementById('t-sprint').value),
+    progress:parseInt(document.getElementById('t-prog').value),
+  };
+  if(editingId){
+    const i=tasks.findIndex(x=>x.id===editingId);
+    if(i>-1)tasks[i]={...tasks[i],...d};
+    toast('Tarea actualizada','#f59e0b');
+  }else{
+    tasks.push({id:uid(),...d});
+    toast(`"${title.substring(0,30)}" creada`,'#10b981');
+  }
+  closeTaskModal();renderBoard();
+}
+function delTask(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  if(!confirm(`¿Eliminar "${t.title}"?`))return;
+  tasks=tasks.filter(x=>x.id!==id);renderBoard();toast('Tarea eliminada','#ef4444');
+}
+ 
+/* ── SUMMARY ── */
+function renderSummary(){
+  document.getElementById('sum-grid').innerHTML=sprints.map(s=>{
+    const ts=tasks.filter(x=>x.sprint===s.id);
+    const done=ts.filter(x=>x.col==='done').length;
+    const pct=spPct(s.id);
+    const isA=s.id===activeSprint;
+    const[sl,sb,sc]=pct===100?['Completado','rgba(16,185,129,.15)','#6ee7b7']:
+      isA?['Activo','rgba(37,99,235,.15)','#93c5fd']:['Pendiente','rgba(100,116,139,.1)','#94a3b8'];
+    return `<div class="sum-card" style="border-top-color:${s.color}">
+      <div class="sch"><span class="scn">${s.label}</span><span class="scs" style="background:${sb};color:${sc}">${sl}</span></div>
+      <div class="scstat">${s.dates} · ${done}/${ts.length} completadas</div>
+      <div class="scbar"><div class="scfill" style="width:${pct}%;background:${s.color}"></div></div>
+      <div class="scpct" style="color:${s.color}">${pct}%</div>
+      <div style="margin-top:10px;font-size:11px;color:var(--text3)">
+        ${['backlog','todo','doing','done'].map(c=>{const n=ts.filter(x=>x.col===c).length;return n?`<span style="margin-right:8px">${COLS[c].label}: <b style="color:var(--text2)">${n}</b></span>`:''}).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+ 
+/* ── BURNDOWN ── */
+function renderBurndown(){
+  const sel=document.getElementById('bd-sel');
+  sel.innerHTML=sprints.map(s=>`<option value="${s.id}">${s.label}</option>`).join('');
+  const sid=parseInt(sel.value)||activeSprint;sel.value=sid;
+  const s=sprints.find(x=>x.id===sid);
+  document.getElementById('bd-lbl').textContent=s?s.label:'';
+  const sp=tasks.filter(t=>t.sprint===sid);
+  const total=sp.length;
+  const days=['D1','D2','D3','D4','D5','D6','D7','D8','D9','D10'];
+  const ideal=days.map((_,i)=>+(total-(total/9)*i).toFixed(1));
+  const done=sp.filter(t=>t.col==='done').length;
+  const dd=Math.round((done/Math.max(total,1))*10);
+  const real=days.map((_,i)=>{
+    if(i<dd)return Math.max(0,+(total-(done/Math.max(dd,1))*i).toFixed(1));
+    if(i===dd)return total-done;return null;
+  });
+  if(bdChart)bdChart.destroy();
+  const ctx=document.getElementById('bd-chart').getContext('2d');
+  bdChart=new Chart(ctx,{
+    type:'line',
+    data:{labels:days,datasets:[
+      {label:'Ideal',data:ideal,borderColor:'#3b82f6',borderWidth:1.5,borderDash:[6,4],pointRadius:0,tension:.3,fill:false},
+      {label:'Real', data:real, borderColor:'#10b981',borderWidth:2.5,pointRadius:4,
+       pointBackgroundColor:'#10b981',pointBorderColor:'#07090e',pointBorderWidth:1.5,tension:.3,fill:false,spanGaps:false},
+    ]},
+    options:{responsive:true,
+      plugins:{legend:{display:false},
+        tooltip:{backgroundColor:'#131922',borderColor:'#1c3358',borderWidth:1,titleColor:'#dde6f5',bodyColor:'#8fa3bf'}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#516480',font:{size:11}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#516480',font:{size:11},stepSize:1},
+          min:0,max:total+1,title:{display:true,text:'Tareas restantes',color:'#516480',font:{size:11}}}
+      }}
+  });
+}
+document.getElementById('bd-sel').addEventListener('change',renderBurndown);
+ 
+/* ── KEYBOARD / CLOSE ── */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeTaskModal();closeSprintModal();}});
+document.getElementById('task-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeTaskModal();});
+document.getElementById('sprint-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeSprintModal();});
+ 
+/* ── INIT ── */
+renderBoard();
+</script>
+</body>
+</html>
